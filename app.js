@@ -101,19 +101,25 @@
   }
   const questionText = (qu, a, k) => variant(qu.text, a).replace("{thing}", THING[k]);
 
-  /* "Yes" scores 2, "Partly" 1. A strategy has two questions, so its score runs from 0 to 4. */
+  /* The strategy a question counts towards. Dissipating products have no Use chapter: the guide
+   * covers dosing and refills under Design (page 31), so those answers count there. */
+  const effective = (qu, a) => (a === "dissipating" && qu.strategy === "use" ? "design" : qu.strategy);
+
+  /* "Yes" scores 2, "Partly" 1. The score is shown as a share of the most a strategy could score,
+   * so a strategy with four questions is not favoured over one with two. */
   function scoreStrategies(a, answers) {
-    return Object.fromEntries(G.strategies.map((s) => {
-      const hits = { y: [], p: [] };
-      let score = 0;
-      QS.forEach((qu, i) => {
-        if (qu.strategy !== s.id) return;
-        const ans = answers[i];
-        score += ANSWER_POINTS[ans];
-        if (hits[ans]) hits[ans].push(variant(qu.why, a));
-      });
-      return [s.id, { score, yes: hits.y.filter(Boolean), partly: hits.p.filter(Boolean) }];
-    }));
+    const out = Object.fromEntries(G.strategies.map((s) => [s.id, { score: 0, max: 0, share: 0, yes: [], partly: [] }]));
+    QS.forEach((qu, i) => {
+      const o = out[effective(qu, a)];
+      const ans = answers[i];
+      o.score += ANSWER_POINTS[ans];
+      o.max += 2;
+      const why = variant(qu.why, a);
+      if (why && ans === "y") o.yes.push(why);
+      if (why && ans === "p") o.partly.push(why);
+    });
+    for (const o of Object.values(out)) o.share = o.max ? o.score / o.max : 0;
+    return out;
   }
 
   function progress(step) {
@@ -162,9 +168,10 @@
   function stepQuestions(a, k, answers, level) {
     let group = "";
     const blocks = QS.map((qu, i) => {
-      const heading = qu.group !== group
-        ? `<h2 class="q-group"><span class="dot s-${qu.strategy}" aria-hidden="true"></span>${esc(qu.group)}</h2>` : "";
-      group = qu.group;
+      const groupName = (qu.groupAlt && qu.groupAlt[a]) || qu.group;
+      const heading = groupName !== group
+        ? `<h2 class="q-group"><span class="dot s-${effective(qu, a)}" aria-hidden="true"></span>${esc(groupName)}</h2>` : "";
+      group = groupName;
       const hint = variant(qu.hint, a);
       return `${heading}
         <fieldset class="question">
@@ -205,7 +212,7 @@
   function renderResult(a, k, answers, level) {
     const max = AMBITION[level].max;
     const kinds = k === "both" ? ["product", "packaging"] : [k];
-    const ids = G.strategies.map((s) => s.id);
+    const ids = G.strategies.map((s) => s.id).filter((s) => !(a === "dissipating" && s === "use"));
 
     const pick = (strat) => EXAMPLES.filter((e) =>
       e.arch === a && e.strategy === strat && kinds.includes(e.kind) && (e.level === null || LEVELS[e.level][1] <= max));
@@ -214,22 +221,27 @@
     const scores = scoreStrategies(a, answers);
     /* Highest score first; a tie goes to the strategy with more easy examples, then to the guide's own order. */
     const ranked = ids.slice().sort((x, y) =>
-      scores[y].score - scores[x].score || easyCount(y) - easyCount(x) || ids.indexOf(x) - ids.indexOf(y));
-    const strong = ranked.filter((s) => scores[s].score >= 2);
+      scores[y].share - scores[x].share || easyCount(y) - easyCount(x) || ids.indexOf(x) - ids.indexOf(y));
+    const strong = ranked.filter((s) => scores[s].share >= 0.5);
     const noSignal = strong.length === 0;
     /* The guide advises focusing on the best one or two. */
     const chosen = noSignal ? ranked : strong.slice(0, 2);
     const others = ranked.filter((s) => !chosen.includes(s));
+    const topShare = scores[chosen[0]].share;
+    const tiedTop = chosen.filter((s) => scores[s].share === topShare).length;
     const fitFor = (s, i) => ({
-      rank: noSignal ? "" : i === 0 ? "best" : "also",
+      rank: noSignal ? "" : scores[s].share < topShare ? "also" : tiedTop > 1 ? "equal" : "best",
+      first: i === 0,
       yes: scores[s].yes, partly: scores[s].partly
     });
+
+    const hub = String(C.hubUrl || "").trim();
+    const aiHref = hub ? `${hub.replace(/\/?$/, "/")}ai/?${new URLSearchParams({ type: a, scope: k, strategy: noSignal ? "choose" : chosen[0] })}` : "";
 
     const summaryChips = `
       <a class="chip chip-link" href="${hashFor("start")}">${esc(A[a].name)}</a>
       <a class="chip chip-link" href="${hashFor("start", { a })}">${esc(KINDS[k])}</a>
-      <a class="chip chip-link" href="${hashFor("start", { a, k, q: answers, l: level, edit: "1" })}">Your answers</a>
-      <a class="chip chip-link" href="${hashFor("start", { a, k, q: answers, l: level, edit: "1" })}">${AMBITION[level].label}</a>`;
+      <a class="chip chip-link" href="${hashFor("start", { a, k, q: answers, l: level, edit: "1" })}">Ambition: ${AMBITION[level].label}</a>`;
 
     const outcome = noSignal
       ? `Your answers did not point clearly to one strategy, so all four are listed, easiest first. Revisit the questions you were unsure about to narrow it down.`
@@ -240,9 +252,11 @@
       <h1 tabindex="-1">Your route <em>through the guide</em></h1>
       <p class="chips" aria-label="Your answers (select one to change it)">${summaryChips}</p>
       <p class="lead">${esc(outcome)} Each card shows why it came up and which pages to read. ${pg(7, "How the guide recommends choosing, page 7")}</p>
+      <aside class="callout" role="note"><strong>Use this as guidance, not as the final answer.</strong> Always check with the Action sustainability team before you make any radical change to a product or packaging.</aside>
       <div class="result-actions">
         ${pg(A[a].table, `Open the ${A[a].name.toLowerCase()} strategy table (p. ${A[a].table})`, "button button-secondary")}
         <a class="button button-ghost" href="${hashFor("start", { a, k, q: answers, l: level, edit: "1" })}">Change my answers</a>
+        ${aiHref ? `<a class="button button-secondary" href="${esc(aiHref)}" target="_blank" rel="noopener">Discuss this with an AI assistant</a>` : ""}
         <button class="button button-ghost" type="button" id="copy-link">Copy link to this route</button>
         <a class="button button-ghost" href="${hashFor("start")}">Start over</a>
         <span id="copy-status" class="sr-only" role="status"></span>
@@ -253,7 +267,7 @@
       <section class="notes" aria-labelledby="notes-h">
         <h2 id="notes-h">Before you decide</h2>
         <ul>
-          <li>These questions are a quick screen, not an assessment. Check any change against function, safety, regulation, affordability and overall environmental impact, so that fixing one thing does not create a bigger problem elsewhere. ${pg(5, "Page 5")}</li>
+          <li>These questions are a quick screen, not an assessment, and an AI assistant can be wrong too. Treat both as guidance rather than absolute truth, and check with the Action sustainability team before you make any radical change. Also check any change against function, safety, regulation, affordability and overall environmental impact, so that fixing one thing does not create a bigger problem elsewhere. ${pg(5, "Page 5")}</li>
           <li>Unsure about a term such as bio-based, biodegradable or compostable? ${pg(36, "Glossary table, page 36")}</li>
           <li>Want to see how another supplier did it? ${pg(8, "Worked example, page 8")}</li>
         </ul>
@@ -298,19 +312,20 @@
     }
 
     const shown = examples.slice().sort((x, y) => (x.level ? LEVELS[x.level][1] : 9) - (y.level ? LEVELS[y.level][1] : 9));
-    const visible = shown.slice(0, 6);
+    const visible = shown.slice(0, 3);
     const rest = shown.length - visible.length;
 
     return `<article class="strategy ${fit.rank ? "is-primary" : ""}">
       <header>
         <h2 class="pill s-${strat}">${esc(s.name)}</h2>
         <span class="pill pill-pale">${esc(A[a].name)} products</span>
-        ${fit.rank === "best" ? '<span class="badge badge-pick">Best fit</span>' : fit.rank === "also" ? '<span class="badge badge-pick badge-also">Also a good fit</span>' : ""}
+        ${fit.rank === "best" ? '<span class="badge badge-pick">Best fit</span>' : fit.rank === "also" ? '<span class="badge badge-pick badge-also">Also a good fit</span>' : fit.rank === "equal" ? '<span class="badge badge-pick">Equal fit</span>' : ""}
       </header>
       <p class="strategy-idea">${esc(s.idea)}</p>
       ${whyLine(fit)}
       ${noUse ? `<p class="watch">Dissipating products have no separate Use chapter. The strategy table points to the Design chapter for easier dosing that prevents overuse (page 31).</p>` : ""}
-      ${principles ? `<h3>What the guide asks you to consider</h3><ul class="principles">${principles.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${a === "dissipating" && strat === "design" ? `<p class="watch">Dissipating products have no separate Use chapter. The guide covers dosing, concentration and refills here, under Design (page 31).</p>` : ""}
+      ${principles ? `<details class="principles-box" ${fit.first ? "open" : ""}><summary>What the guide asks you to consider</summary><ul class="principles">${principles.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
       ${visible.length ? `<h3>Examples at your chosen level</h3><ul class="examples">${visible.map((e) => exampleRow(e, k === "both")).join("")}</ul>` : ""}
       ${rest > 0 ? `<p class="more-link"><a href="${hashFor("examples", { a, s: strat, k: k === "both" ? "" : k })}">See all ${shown.length} examples</a></p>` : ""}
       ${watch}

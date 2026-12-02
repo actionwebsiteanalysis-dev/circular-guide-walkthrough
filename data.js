@@ -207,12 +207,12 @@ window.GUIDE = {
    * is each strategy for this product? {thing} becomes "the product", "the packaging" or both. */
   questions: [
     { group: "Materials", strategy: "renewable",
-      text: { default: "Is {thing} made mainly of virgin plastic or another non-renewable material?",
-              dissipating: "Does {thing} rely mainly on fossil-based or synthetic ingredients or materials?" },
-      hint: "Yes means a renewable or recycled alternative could make a real difference.",
-      why: "much of it is made from non-renewable material" },
+      text: { default: "Is the main material of {thing} plastic, foam, a synthetic fibre or a fossil-based ingredient?",
+              dissipating: "Do the main ingredients or materials of {thing} come from fossil or synthetic sources?" },
+      hint: "Answer Yes if a renewable or bio-based alternative could replace it. No for materials that are already renewable, such as paper or certified wood.",
+      why: "its main material has a renewable alternative" },
     { group: "Materials", strategy: "renewable",
-      text: { default: "Is there a renewable, certified or bio-based alternative you could source at a workable price?" },
+      text: { default: "Could you source a renewable, certified or bio-based alternative at a workable price and quality?" },
       hint: "For example certified wood, bamboo, recyclable bio-based plastic or plant-based ingredients.",
       why: "a renewable alternative is within reach" },
 
@@ -227,7 +227,7 @@ window.GUIDE = {
       hint: "For example smaller sets, one shared pack format, or a concentrated version.",
       why: "size, quantity or dose can change" },
 
-    { group: "Keeping it in use", strategy: "use",
+    { group: "Keeping it in use", groupAlt: { dissipating: "Dose and refills" }, strategy: "use",
       text: { single: "Could people use {thing} more than once, or refill it?",
               multiple: "Do people have to replace the whole product when one part wears out or breaks?",
               dissipating: "Do people often use more than they need, or would refills or easier dosing help?" },
@@ -237,7 +237,7 @@ window.GUIDE = {
       why: { single: "it could be reused or refilled",
              multiple: "one worn part means replacing everything",
              dissipating: "dosing or refills could help" } },
-    { group: "Keeping it in use", strategy: "use",
+    { group: "Keeping it in use", groupAlt: { dissipating: "Dose and refills" }, strategy: "use",
       text: { single: "Could you add refills, care instructions or a reusable pack?",
               multiple: "Could you offer spare parts, repair instructions or a service option?",
               dissipating: "Could you offer refills, dosing guidance or clear care instructions?" },
