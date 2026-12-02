@@ -52,6 +52,11 @@
     return `<span class="badge badge-${level}">${LEVELS[level][0]}</span>`;
   }
 
+  function strategyDots() {
+    return `<div class="strategies" aria-label="The four circularity strategies">${G.strategies.map((s) =>
+      `<span><span class="dot s-${s.id}" aria-hidden="true"></span>${esc(s.name)}</span>`).join("")}</div>`;
+  }
+
   function pageFor(kind, arch, strat) { return G.pages[kind][arch][strat]; }
 
   function exampleRow(ex, withContext) {
@@ -92,8 +97,9 @@
   function stepArchetype() {
     view.innerHTML = `
       ${progress(0)}
-      <h1 tabindex="-1">How is your product used?</h1>
+      <h1 tabindex="-1">How is your product <em>used?</em></h1>
       <p class="lead">The guide starts here. The answer decides which strategies matter most, and which pages to read.</p>
+      ${strategyDots()}
       <div class="choice-grid">
         ${G.archetypes.map((a) => `
           <a class="choice" href="${hashFor("start", { a: a.id })}">
@@ -109,7 +115,7 @@
     view.innerHTML = `
       ${progress(1)}
       <p class="crumbs"><a href="${hashFor("start")}">← Change product type</a> <span class="chip">${esc(A[a].name)}</span></p>
-      <h1 tabindex="-1">What are you improving?</h1>
+      <h1 tabindex="-1">What are you <em>improving?</em></h1>
       <p class="lead">The guide treats the product and its packaging separately, with different ideas for each.</p>
       <div class="choice-grid">
         ${Object.entries(KINDS).map(([id, label]) => `
@@ -125,7 +131,7 @@
       ${progress(2)}
       <p class="crumbs"><a href="${hashFor("start", { a })}">← Back</a>
         <span class="chip">${esc(A[a].name)}</span><span class="chip">${esc(KINDS[k])}</span></p>
-      <h1 tabindex="-1">Where could you realistically make a change?</h1>
+      <h1 tabindex="-1">Where could you realistically <em>make a change?</em></h1>
       <p class="lead">Tick anything that might be possible in your supply chain, materials or production process. Choose as many as you like.</p>
       <form id="goal-form" class="goal-form">
         <fieldset>
@@ -133,7 +139,7 @@
           ${G.strategies.map((s) => `
             <label class="check">
               <input type="checkbox" name="g" value="${s.id}">
-              <span><strong>${esc(s.name)}</strong><span class="check-hint">${esc(s.ask)}</span></span>
+              <span><strong><span class="dot s-${s.id}" aria-hidden="true"></span>${esc(s.name)}</strong><span class="check-hint">${esc(s.ask)}</span></span>
             </label>`).join("")}
           <label class="check">
             <input type="checkbox" name="g" value="all">
@@ -183,7 +189,7 @@
 
     view.innerHTML = `
       ${progress(3)}
-      <h1 tabindex="-1">Your route through the guide</h1>
+      <h1 tabindex="-1">Your route <em>through the guide</em></h1>
       <p class="chips" aria-label="Your answers (select one to change it)">${summaryChips}</p>
       <p class="lead">${esc(A[a].name)} products: ${esc(A[a].blurb.toLowerCase())} The guide suggests comparing how <em>applicable</em>, <em>impactful</em> and <em>achievable</em> each strategy is for you, then focusing on the best one or two. Start with the pages below. ${pg(7, "How the guide recommends choosing, page 7")}</p>
       <div class="result-actions">
@@ -240,7 +246,8 @@
 
     return `<article class="strategy ${emphasised ? "is-primary" : ""}">
       <header>
-        <h2>${esc(s.name)}</h2>
+        <h2 class="pill s-${strat}">${esc(s.name)}</h2>
+        <span class="pill pill-pale">${esc(A[a].name)} products</span>
         ${emphasised ? '<span class="badge badge-pick">Matches your answer</span>' : ""}
       </header>
       <p class="strategy-idea">${esc(s.idea)}</p>
@@ -254,7 +261,7 @@
   }
 
   function renderFramework() {
-    const head = G.strategies.map((s) => `<th scope="col">${esc(s.name)}</th>`).join("");
+    const head = G.strategies.map((s) => `<th scope="col" class="s-${s.id}">${esc(s.name)}</th>`).join("");
     const rows = G.archetypes.map((a) => `
       <tr>
         <th scope="row">${esc(a.name)}<span class="row-sub">${esc(a.question)}</span>${pg(a.table, `Table, p. ${a.table}`, "compact")}</th>
@@ -270,21 +277,21 @@
       </tr>`).join("");
 
     view.innerHTML = `
-      <h1 tabindex="-1">The framework at a glance</h1>
+      <h1 tabindex="-1">The framework <em>at a glance</em></h1>
       <p class="lead">Three kinds of product, four strategies. Each cell opens the matching page in the guide, for the product itself or for its packaging.</p>
       <div class="table-wrap"><table class="matrix">
         <thead><tr><th scope="col"><span class="sr-only">Product type</span></th>${head}</tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       <div class="strategy-key">
-        ${G.strategies.map((s) => `<div><h2>${esc(s.name)}</h2><p>${esc(s.idea)}</p></div>`).join("")}
+        ${G.strategies.map((s) => `<div><h2><span class="dot s-${s.id}" aria-hidden="true"></span>${esc(s.name)}</h2><p>${esc(s.idea)}</p></div>`).join("")}
       </div>
       <p class="aside">New here? <a href="${hashFor("start")}">Let the guided route pick the right cell for you.</a></p>`;
   }
 
   function renderExamples(p) {
     view.innerHTML = `
-      <h1 tabindex="-1">Every example in the guide</h1>
+      <h1 tabindex="-1">Every example <em>in the guide</em></h1>
       <p class="lead">Filter by product type, strategy and difficulty, then jump straight to the page. Difficulty is the guide’s own estimate for today’s market; packaging ideas are not rated.</p>
       <form class="filters" id="filters" role="search" aria-label="Filter examples">
         ${select("a", "Product type", [["", "Any"], ...G.archetypes.map((x) => [x.id, x.name])], p.a)}
@@ -323,7 +330,7 @@
 
   function renderMap() {
     view.innerHTML = `
-      <h1 tabindex="-1">Map of the guide</h1>
+      <h1 tabindex="-1">Map <em>of the guide</em></h1>
       <p class="lead">The whole guide, in order. Every line opens the page it describes.</p>
       ${G.map.map((grp) => `
         <section class="map-group">
@@ -354,7 +361,7 @@
     const { path, p } = parseHash();
     const key = routes[path] ? path : "start";
     routes[key].render(p);
-    document.title = `${routes[key].title} · Circular guide walkthrough`;
+    document.title = `${routes[key].title} · Action Circular Guide`;
     document.querySelectorAll("[data-route]").forEach((el) => {
       if (el.dataset.route === key) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
     });

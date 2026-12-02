@@ -6,5 +6,5 @@
  */
 window.CIRCULAR_CONFIG = {
   pdfUrl: "guide/Circular-Report-Action-3.1.pdf",
-  hubUrl: ""
+  hubUrl: "https://actionwebsiteanalysis-dev.github.io/circular-guide/"
 };
