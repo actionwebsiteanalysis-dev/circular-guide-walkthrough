@@ -1,6 +1,6 @@
 /* Circular guide navigator. Plain JavaScript, no build step, no network calls.
  * Routes (hash based, so it works on any static host and the Back button behaves):
- *   #/start      guided route: archetype -> product/packaging -> goals -> result
+ *   #/start      guided route: archetype -> product/packaging -> standard questions -> result
  *   #/framework  the 3 x 4 matrix of strategy pages
  *   #/examples   filterable list of every example in the guide
  *   #/map        the guide's structure, glossary and appendix
@@ -73,23 +73,51 @@
   function renderStart(p) {
     const a = A[p.a] ? p.a : "";
     const k = KINDS[p.k] ? p.k : "";
-    const goals = parseGoals(p.g);
-    const level = AMBITION[p.l] ? p.l : "balanced";
+    const q = parseAnswers(p.q);
+    const level = AMBITION[p.l] ? p.l : "";
 
     if (!a) return stepArchetype();
     if (!k) return stepKind(a);
-    if (!goals.length) return stepGoals(a, k, level);
-    return renderResult(a, k, goals, level);
+    if (!q || !level || p.edit) return stepQuestions(a, k, q, level || "balanced");
+    return renderResult(a, k, q, level);
   }
 
-  function parseGoals(g) {
-    if (!g) return [];
-    if (g === "all") return ["all"];
-    return g.split(",").filter((x) => S[x]);
+  /* ---------- the standard question set ---------- */
+  const QS = G.questions;
+  const ANSWERS = [["y", "Yes", 2], ["p", "Partly", 1], ["n", "No", 0], ["u", "Not sure", 0]];
+  const ANSWER_POINTS = Object.fromEntries(ANSWERS.map(([id, , pts]) => [id, pts]));
+  const THING = { product: "the product", packaging: "the packaging", both: "the product or its packaging" };
+
+  /* The hash keeps the answers as one letter per question (y, p, n or u), in question order. */
+  function parseAnswers(raw) {
+    return new RegExp(`^[ypnu]{${QS.length}}$`).test(raw || "") ? raw : "";
+  }
+
+  /* Text can differ per product type: a plain string, or { default, single, multiple, dissipating }. */
+  function variant(v, a) {
+    if (v == null) return "";
+    if (typeof v === "string") return v;
+    return v[a] || v.default || "";
+  }
+  const questionText = (qu, a, k) => variant(qu.text, a).replace("{thing}", THING[k]);
+
+  /* "Yes" scores 2, "Partly" 1. A strategy has two questions, so its score runs from 0 to 4. */
+  function scoreStrategies(a, answers) {
+    return Object.fromEntries(G.strategies.map((s) => {
+      const hits = { y: [], p: [] };
+      let score = 0;
+      QS.forEach((qu, i) => {
+        if (qu.strategy !== s.id) return;
+        const ans = answers[i];
+        score += ANSWER_POINTS[ans];
+        if (hits[ans]) hits[ans].push(variant(qu.why, a));
+      });
+      return [s.id, { score, yes: hits.y.filter(Boolean), partly: hits.p.filter(Boolean) }];
+    }));
   }
 
   function progress(step) {
-    const names = ["Product type", "Scope", "Where to act", "Your route"];
+    const names = ["Product type", "Scope", "Questions", "Your route"];
     return `<ol class="progress" aria-label="Progress">${names.map((n, i) =>
       `<li class="${i < step ? "done" : ""} ${i === step ? "current" : ""}" ${i === step ? 'aria-current="step"' : ""}><span>${i + 1}</span>${n}</li>`).join("")}</ol>`;
   }
@@ -126,50 +154,55 @@
       </div>`;
   }
 
-  function stepGoals(a, k, level) {
+  function answerPills(name, current) {
+    return `<div class="answers" role="presentation">${ANSWERS.map(([id, label]) => `
+      <label class="answer"><input type="radio" name="${name}" value="${id}" ${id === current ? "checked" : ""}><span>${label}</span></label>`).join("")}</div>`;
+  }
+
+  function stepQuestions(a, k, answers, level) {
+    let group = "";
+    const blocks = QS.map((qu, i) => {
+      const heading = qu.group !== group
+        ? `<h2 class="q-group"><span class="dot s-${qu.strategy}" aria-hidden="true"></span>${esc(qu.group)}</h2>` : "";
+      group = qu.group;
+      const hint = variant(qu.hint, a);
+      return `${heading}
+        <fieldset class="question">
+          <legend><span class="q-num">${i + 1}</span>${esc(questionText(qu, a, k))}</legend>
+          ${hint ? `<p class="q-hint">${esc(hint)}</p>` : ""}
+          ${answerPills(`q${i}`, answers ? answers[i] : "")}
+        </fieldset>`;
+    }).join("");
+
     view.innerHTML = `
       ${progress(2)}
       <p class="crumbs"><a href="${hashFor("start", { a })}">← Back</a>
         <span class="chip">${esc(A[a].name)}</span><span class="chip">${esc(KINDS[k])}</span></p>
-      <h1 tabindex="-1">Where could you realistically <em>make a change?</em></h1>
-      <p class="lead">Tick anything that might be possible in your supply chain, materials or production process. Choose as many as you like.</p>
-      <form id="goal-form" class="goal-form">
-        <fieldset>
-          <legend class="sr-only">Possible changes</legend>
-          ${G.strategies.map((s) => `
-            <label class="check">
-              <input type="checkbox" name="g" value="${s.id}">
-              <span><strong><span class="dot s-${s.id}" aria-hidden="true"></span>${esc(s.name)}</strong><span class="check-hint">${esc(s.ask)}</span></span>
-            </label>`).join("")}
-          <label class="check">
-            <input type="checkbox" name="g" value="all">
-            <span><strong>I’m not sure yet</strong><span class="check-hint">Show all four strategies, easiest first.</span></span>
-          </label>
-        </fieldset>
-        <fieldset class="ambition">
-          <legend>How ambitious do you want to be?</legend>
-          ${Object.entries(AMBITION).map(([id, o]) => `
+      <h1 tabindex="-1">A few questions about <em>${esc(THING[k])}</em></h1>
+      <p class="lead">Answer as well as you can. “Not sure” is fine, and nothing here is stored or sent anywhere. Your answers decide which strategies to start with, the same way the guide suggests: how applicable and how achievable each one is for you. ${pg(7, "Page 7")}</p>
+      <form id="q-form" class="q-form">
+        ${blocks}
+        <fieldset class="question scope">
+          <legend><span class="q-num">${QS.length + 1}</span>${esc(G.scope.text)}</legend>
+          <div class="scope-options">${G.scope.options.map(([id, label, hint]) => `
             <label class="radio">
               <input type="radio" name="l" value="${id}" ${id === level ? "checked" : ""}>
-              <span><strong>${o.label}</strong><span class="check-hint">${o.hint}</span></span>
+              <span><strong>${esc(label)}</strong><span class="check-hint">${esc(hint)}</span></span>
             </label>`).join("")}
+          </div>
         </fieldset>
-        <p id="goal-error" class="form-error" role="alert" hidden>Choose at least one option to continue.</p>
         <button class="button" type="submit">Show my route</button>
       </form>`;
 
-    document.getElementById("goal-form").addEventListener("submit", (e) => {
+    document.getElementById("q-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
-      let g = f.getAll("g");
-      if (!g.length) { document.getElementById("goal-error").hidden = false; return; }
-      if (g.includes("all")) g = ["all"];
-      location.hash = hashFor("start", { a, k, g: g.join(","), l: f.get("l") || "balanced" });
+      const q = QS.map((_, i) => f.get(`q${i}`) || "u").join("");
+      location.hash = hashFor("start", { a, k, q, l: f.get("l") || "balanced" });
     });
   }
 
-  function renderResult(a, k, goals, level) {
-    const all = goals[0] === "all";
+  function renderResult(a, k, answers, level) {
     const max = AMBITION[level].max;
     const kinds = k === "both" ? ["product", "packaging"] : [k];
     const ids = G.strategies.map((s) => s.id);
@@ -178,33 +211,49 @@
       e.arch === a && e.strategy === strat && kinds.includes(e.kind) && (e.level === null || LEVELS[e.level][1] <= max));
     const easyCount = (strat) => pick(strat).filter((e) => e.level === "easy").length;
 
-    const chosen = all ? ids.slice().sort((x, y) => easyCount(y) - easyCount(x)) : ids.filter((s) => goals.includes(s));
-    const others = all ? [] : ids.filter((s) => !goals.includes(s));
+    const scores = scoreStrategies(a, answers);
+    /* Highest score first; a tie goes to the strategy with more easy examples, then to the guide's own order. */
+    const ranked = ids.slice().sort((x, y) =>
+      scores[y].score - scores[x].score || easyCount(y) - easyCount(x) || ids.indexOf(x) - ids.indexOf(y));
+    const strong = ranked.filter((s) => scores[s].score >= 2);
+    const noSignal = strong.length === 0;
+    /* The guide advises focusing on the best one or two. */
+    const chosen = noSignal ? ranked : strong.slice(0, 2);
+    const others = ranked.filter((s) => !chosen.includes(s));
+    const fitFor = (s, i) => ({
+      rank: noSignal ? "" : i === 0 ? "best" : "also",
+      yes: scores[s].yes, partly: scores[s].partly
+    });
 
     const summaryChips = `
       <a class="chip chip-link" href="${hashFor("start")}">${esc(A[a].name)}</a>
       <a class="chip chip-link" href="${hashFor("start", { a })}">${esc(KINDS[k])}</a>
-      <a class="chip chip-link" href="${hashFor("start", { a, k, l: level })}">${all ? "All strategies" : chosen.map((s) => esc(S[s].name)).join(", ")}</a>
-      <a class="chip chip-link" href="${hashFor("start", { a, k, l: level })}">${AMBITION[level].label}</a>`;
+      <a class="chip chip-link" href="${hashFor("start", { a, k, q: answers, l: level, edit: "1" })}">Your answers</a>
+      <a class="chip chip-link" href="${hashFor("start", { a, k, q: answers, l: level, edit: "1" })}">${AMBITION[level].label}</a>`;
+
+    const outcome = noSignal
+      ? `Your answers did not point clearly to one strategy, so all four are listed, easiest first. Revisit the questions you were unsure about to narrow it down.`
+      : `Based on your answers, ${chosen.length === 1 ? "this strategy looks" : "these strategies look"} like the best place to start. The guide suggests focusing on one or two.`;
 
     view.innerHTML = `
       ${progress(3)}
       <h1 tabindex="-1">Your route <em>through the guide</em></h1>
       <p class="chips" aria-label="Your answers (select one to change it)">${summaryChips}</p>
-      <p class="lead">${esc(A[a].name)} products: ${esc(A[a].blurb.toLowerCase())} The guide suggests comparing how <em>applicable</em>, <em>impactful</em> and <em>achievable</em> each strategy is for you, then focusing on the best one or two. Start with the pages below. ${pg(7, "How the guide recommends choosing, page 7")}</p>
+      <p class="lead">${esc(outcome)} Each card shows why it came up and which pages to read. ${pg(7, "How the guide recommends choosing, page 7")}</p>
       <div class="result-actions">
         ${pg(A[a].table, `Open the ${A[a].name.toLowerCase()} strategy table (p. ${A[a].table})`, "button button-secondary")}
+        <a class="button button-ghost" href="${hashFor("start", { a, k, q: answers, l: level, edit: "1" })}">Change my answers</a>
         <button class="button button-ghost" type="button" id="copy-link">Copy link to this route</button>
         <a class="button button-ghost" href="${hashFor("start")}">Start over</a>
         <span id="copy-status" class="sr-only" role="status"></span>
       </div>
-      <div class="strategy-list">${chosen.map((s) => strategyCard(a, k, kinds, s, pick(s), true)).join("")}</div>
+      <div class="strategy-list">${chosen.map((s, i) => strategyCard(a, k, kinds, s, pick(s), fitFor(s, i))).join("")}</div>
       ${others.length ? `<details class="more"><summary>Other strategies for ${esc(A[a].name.toLowerCase())} products (${others.length})</summary>
-        <div class="strategy-list">${others.map((s) => strategyCard(a, k, kinds, s, pick(s), false)).join("")}</div></details>` : ""}
+        <div class="strategy-list">${others.map((s) => strategyCard(a, k, kinds, s, pick(s), { rank: "", yes: scores[s].yes, partly: scores[s].partly, minor: true })).join("")}</div></details>` : ""}
       <section class="notes" aria-labelledby="notes-h">
         <h2 id="notes-h">Before you decide</h2>
         <ul>
-          <li>Check any change against function, safety, regulation, affordability and overall environmental impact, so that fixing one thing does not create a bigger problem elsewhere. ${pg(5, "Page 5")}</li>
+          <li>These questions are a quick screen, not an assessment. Check any change against function, safety, regulation, affordability and overall environmental impact, so that fixing one thing does not create a bigger problem elsewhere. ${pg(5, "Page 5")}</li>
           <li>Unsure about a term such as bio-based, biodegradable or compostable? ${pg(36, "Glossary table, page 36")}</li>
           <li>Want to see how another supplier did it? ${pg(8, "Worked example, page 8")}</li>
         </ul>
@@ -223,7 +272,15 @@
     });
   }
 
-  function strategyCard(a, k, kinds, strat, examples, emphasised) {
+  /* "Why this fits": the reasons behind the questions answered Yes or Partly. */
+  function whyLine(fit) {
+    const parts = [...fit.yes, ...fit.partly.map((w) => `${w} (partly)`)];
+    if (!parts.length) return fit.minor ? "" : `<p class="why why-none"><strong>From your answers:</strong> nothing pointed here yet. It is still part of the guide, so the pages are below.</p>`;
+    const text = parts.join("; ");
+    return `<p class="why"><strong>${fit.minor ? "Some signs this could help" : "Why this fits"}:</strong> ${esc(text.charAt(0).toUpperCase() + text.slice(1))}.</p>`;
+  }
+
+  function strategyCard(a, k, kinds, strat, examples, fit) {
     const s = S[strat];
     const principles = G.principles[`${a}.${strat}`];
     const noUse = a === "dissipating" && strat === "use";
@@ -244,13 +301,14 @@
     const visible = shown.slice(0, 6);
     const rest = shown.length - visible.length;
 
-    return `<article class="strategy ${emphasised ? "is-primary" : ""}">
+    return `<article class="strategy ${fit.rank ? "is-primary" : ""}">
       <header>
         <h2 class="pill s-${strat}">${esc(s.name)}</h2>
         <span class="pill pill-pale">${esc(A[a].name)} products</span>
-        ${emphasised ? '<span class="badge badge-pick">Matches your answer</span>' : ""}
+        ${fit.rank === "best" ? '<span class="badge badge-pick">Best fit</span>' : fit.rank === "also" ? '<span class="badge badge-pick badge-also">Also a good fit</span>' : ""}
       </header>
       <p class="strategy-idea">${esc(s.idea)}</p>
+      ${whyLine(fit)}
       ${noUse ? `<p class="watch">Dissipating products have no separate Use chapter. The strategy table points to the Design chapter for easier dosing that prevents overuse (page 31).</p>` : ""}
       ${principles ? `<h3>What the guide asks you to consider</h3><ul class="principles">${principles.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${visible.length ? `<h3>Examples at your chosen level</h3><ul class="examples">${visible.map((e) => exampleRow(e, k === "both")).join("")}</ul>` : ""}

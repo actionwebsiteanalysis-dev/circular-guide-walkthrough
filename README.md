@@ -4,7 +4,7 @@ A static site that guides suppliers through the circular guide and links them to
 
 ## What it does
 
-- **Find your route**: product type, product or packaging, where you can act, how ambitious. Ends with the guide pages and examples that fit.
+- **Find your route**: product type, product or packaging, then eight standard questions (two per strategy, answered Yes / Partly / No / Not sure) and one on how much change is realistic. Yes scores 2 and Partly 1 per strategy; the best one or two (score 2 or more) are recommended, with the reasons and the guide pages and examples that fit. If nothing scores, all four strategies are listed, easiest first. The questions live in `data.js` (`questions`, `scope`); the scoring in `app.js` (`scoreStrategies`). Answers stay in the link only, nothing is stored or sent.
 - **Framework**: the 3 x 4 grid of product types and strategies, each cell linking to its page.
 - **Examples**: all 81 examples from the guide, filterable by type, strategy and difficulty.
 - **Guide map**: the guide's structure, glossary terms and appendix topics.

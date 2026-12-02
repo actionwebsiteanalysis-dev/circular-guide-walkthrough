@@ -202,6 +202,68 @@ window.GUIDE = {
     ]}
   ],
 
+  /* The standard question set. Each question speaks to one strategy; "Yes" scores 2, "Partly" 1,
+   * "No" and "Not sure" 0. It mirrors the guide's own test (page 7): how applicable and how achievable
+   * is each strategy for this product? {thing} becomes "the product", "the packaging" or both. */
+  questions: [
+    { group: "Materials", strategy: "renewable",
+      text: { default: "Is {thing} made mainly of virgin plastic or another non-renewable material?",
+              dissipating: "Does {thing} rely mainly on fossil-based or synthetic ingredients or materials?" },
+      hint: "Yes means a renewable or recycled alternative could make a real difference.",
+      why: "much of it is made from non-renewable material" },
+    { group: "Materials", strategy: "renewable",
+      text: { default: "Is there a renewable, certified or bio-based alternative you could source at a workable price?" },
+      hint: "For example certified wood, bamboo, recyclable bio-based plastic or plant-based ingredients.",
+      why: "a renewable alternative is within reach" },
+
+    { group: "Using less", strategy: "design",
+      text: { default: "Is there material you could take out of {thing}: extra parts, decoration, thick walls or empty space?",
+              dissipating: "Could {thing} use less material: more concentrated, less packaging, fewer accessories?" },
+      hint: "Think about what the function does not actually need.",
+      why: "there is material that could be taken out" },
+    { group: "Using less", strategy: "design",
+      text: { default: "Could you change the size, quantity or pack format without hurting how it works?",
+              dissipating: "Could you change the concentration, dose or pack format without hurting how it works?" },
+      hint: "For example smaller sets, one shared pack format, or a concentrated version.",
+      why: "size, quantity or dose can change" },
+
+    { group: "Keeping it in use", strategy: "use",
+      text: { single: "Could people use {thing} more than once, or refill it?",
+              multiple: "Do people have to replace the whole product when one part wears out or breaks?",
+              dissipating: "Do people often use more than they need, or would refills or easier dosing help?" },
+      hint: { single: "A yes points to reuse, refills or a reusable pack.",
+              multiple: "A yes points to repair, replaceable parts or a modular design.",
+              dissipating: "A yes points to dose control and refill formats." },
+      why: { single: "it could be reused or refilled",
+             multiple: "one worn part means replacing everything",
+             dissipating: "dosing or refills could help" } },
+    { group: "Keeping it in use", strategy: "use",
+      text: { single: "Could you add refills, care instructions or a reusable pack?",
+              multiple: "Could you offer spare parts, repair instructions or a service option?",
+              dissipating: "Could you offer refills, dosing guidance or clear care instructions?" },
+      hint: "These are the things that keep a product in use for longer.",
+      why: { default: "you could support longer use with parts, refills or instructions" } },
+
+    { group: "End of life", strategy: "recycling",
+      text: { default: "Does {thing} combine materials, or have parts that are glued, fused or hard to separate?" },
+      hint: "Mixed materials are the most common reason a product cannot be recycled.",
+      why: "mixed or hard-to-separate materials" },
+    { group: "End of life", strategy: "recycling",
+      text: { default: "Could you add recycled content, mark the materials, or give clear disposal instructions?" },
+      hint: "Recycled content, material marking and sorting instructions all help recovery.",
+      why: "recycled content or clear labelling is possible" }
+  ],
+
+  /* The last question sets how ambitious the suggested examples may be (guide difficulty Easy / Medium / Hard). */
+  scope: {
+    text: "How much change is realistic in the near term?",
+    options: [
+      ["quick", "Print, labels or packaging only", "No new tooling and no change to materials or formulation. Shows Easy examples."],
+      ["balanced", "A material or formulation change, or small tooling changes", "Shows Easy and Medium examples."],
+      ["bold", "A redesign or new tooling", "Shows everything, including Hard examples."]
+    ]
+  },
+
   glossary: [
     ["Circular economy", 35], ["Product archetype", 35], ["Renewable", 35], ["Optimise", 35],
     ["Repairability", 35], ["Reusability", 35], ["Design for disassembly", 35], ["Modularity", 35],
