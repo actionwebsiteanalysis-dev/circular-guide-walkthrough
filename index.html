@@ -17,26 +17,29 @@
   <div class="page-decoration" aria-hidden="true"><div></div><div></div><div></div></div>
   <div class="shell">
     <header class="site-header">
-      <a class="brand" href="https://actionwebsiteanalysis-dev.github.io/circular-guide/" aria-label="Action Circular Guide homepage">
+      <a class="brand" data-home-link href="https://actionwebsiteanalysis-dev.github.io/circular-guide/" aria-label="Action Circular Guide homepage">
         <img class="action-logo" src="action-logo.svg" width="164" height="34" alt="Action">
         <span class="brand-title">Circular Guide</span>
       </a>
-      <a class="button button-secondary" id="hub-link" href="https://actionwebsiteanalysis-dev.github.io/circular-guide/">Back to homepage</a>
+      <a class="button button-secondary" id="hub-link" data-home-link href="https://actionwebsiteanalysis-dev.github.io/circular-guide/">Back to homepage</a>
     </header>
     <nav class="tabs" aria-label="Sections">
       <a href="#/start" data-route="start">Find your route</a>
       <a href="#/framework" data-route="framework">Framework</a>
       <a href="#/examples" data-route="examples">Examples</a>
       <a href="#/map" data-route="map">Guide map</a>
+      <a href="https://actionwebsiteanalysis-dev.github.io/circular-guide/ai/" id="ai-link">Explore with AI</a>
     </nav>
 
+    <p class="route-return"><a id="return-route" href="#/start" hidden>Back to my route</a></p>
     <main id="view" aria-live="polite">
       <noscript><p class="lead">This walkthrough needs JavaScript. You can still read the guide itself: open the PDF and use its table of contents.</p></noscript>
     </main>
 
     <footer class="site-footer">
       <p class="footer-note">This walkthrough points you to the right pages. The guide itself is the reference, and it is worth reading the pages it links to before you decide.</p>
-      <p class="footer-links"><a href="https://actionwebsiteanalysis-dev.github.io/circular-guide/">Back to homepage</a> · <a id="guide-link" href="#/map">Open the full guide (PDF)</a></p>
+      <p class="footer-links"><a data-home-link href="https://actionwebsiteanalysis-dev.github.io/circular-guide/">Back to homepage</a> · <a id="guide-link" href="guide/Circular-Report-Action-3.1.pdf#page=1" target="_blank" rel="noopener">Open the full guide (PDF)</a></p>
+      <p class="pdf-navigation-note">PDF links open in a separate tab. Use the PDF’s Contents, Previous page and Next page links to move around, and Homepage to return here. If your viewer ignores the page link, enter the page number shown.</p>
       <div class="footer-bar"><img class="footer-logo" src="action-logo.svg" width="106" height="22" alt=""><span class="footer-caption">Circular Guide</span><span class="footer-section">Walkthrough</span></div>
     </footer>
   </div>

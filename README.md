@@ -9,14 +9,14 @@ A static site that guides suppliers through the circular guide and links them to
 - **Examples**: all 81 examples from the guide, filterable by type, strategy and difficulty.
 - **Guide map**: the guide's structure, glossary terms and appendix topics.
 
-Every link opens `guide/Circular-Report-Action-3.1.pdf#page=N`.
+PDF references open `guide/Circular-Report-Action-3.1.pdf#page=N` in a separate tab. Homepage and AI navigation remain available throughout. Completed routes travel in reference-page links (`return=`), so Back to my route works after reloading or sharing. Example filters and search are retained in the URL; See all examples keeps the result difficulty limit. Guide-map titles are clickable.
 
 ## Settings
 
 Edit `config.js` only:
 
 - `pdfUrl`: where the PDF is served from (relative or absolute). Empty shows page numbers without links.
-- `hubUrl`: the start page with the four choices. Empty hides the back link.
+- `hubUrl`: the supplier homepage. Its header/footer/logo links have a working HTML fallback; AI links use this base URL.
 
 If the guide is re-issued, replace the PDF in `guide/` and update page numbers and examples in `data.js`.
 
@@ -31,3 +31,7 @@ Open http://127.0.0.1:8766/ from this folder.
 ## Hosting
 
 GitHub Pages, branch `main`, folder `/`. `.nojekyll` keeps it buildless. Everything in this repository, including the PDF, is public.
+
+## Public PDF navigation copy
+
+The root `Circular Report Action 3.1.pdf` is the untouched client original. `../scripts/repair_guide_navigation.py` produces the public copy in `guide/` using bundled Python with pypdf, pdfplumber and reportlab. It corrects strategy destinations, replaces retired GPT links with the general AI page, makes28contents rows clickable, adds chapter bookmarks, and places Homepage / Contents / Previous / Next links in the existing bottom margin on every page. Original text and the45page count are preserved. Re-run the script before publishing a new PDF, and validate both destinations and rendering.

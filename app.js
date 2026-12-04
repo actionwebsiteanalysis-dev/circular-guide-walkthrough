@@ -22,12 +22,13 @@
   const KINDS = { product: "Product", packaging: "Packaging", both: "Product and packaging" };
   const A = Object.fromEntries(G.archetypes.map((a) => [a.id, a]));
   const S = Object.fromEntries(G.strategies.map((s) => [s.id, s]));
+  let savedRoute = ""; // In-memory only: return from reference views without losing the completed route.
   const EXAMPLES = G.examples.map(([arch, strategy, kind, level, page, title]) => ({ arch, strategy, kind, level, page, title }));
 
   /* ---------- helpers ---------- */
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function pageHref(n) { return pdfBase ? `${pdfBase}#page=${n}` : ""; }
+  function pageHref(n) { return pdfBase && Number.isInteger(n) && n >= 1 && n <= 45 ? `${pdfBase.split("#")[0]}#page=${n}` : ""; }
 
   /* A link into the PDF at a given page; plain text if no PDF is configured. */
   function pg(n, label, cls = "") {
@@ -35,6 +36,13 @@
     const h = pageHref(n);
     if (!h) return `<span class="page-link is-plain ${cls}">${esc(text)}</span>`;
     return `<a class="page-link ${cls}" href="${esc(h)}" target="_blank" rel="noopener">${esc(text)}<span class="sr-only"> (opens the guide at page ${n} in a new tab)</span><span aria-hidden="true" class="ext"> ↗</span></a>`;
+  }
+
+  function returnRoute(raw) {
+    if (!raw || !raw.startsWith("#/start?")) return "";
+    const p = Object.fromEntries(new URLSearchParams(raw.split("?")[1]));
+    return A[p.a] && KINDS[p.k] && parseAnswers(p.q) && AMBITION[p.l]
+      ? hashFor("start", { a: p.a, k: p.k, q: p.q, l: p.l }) : "";
   }
 
   function parseHash() {
@@ -236,7 +244,7 @@
     });
 
     const hub = String(C.hubUrl || "").trim();
-    const aiHref = hub ? `${hub.replace(/\/?$/, "/")}ai/?${new URLSearchParams({ type: a, scope: k, strategy: noSignal ? "choose" : chosen[0] })}` : "";
+    const aiHref = hub ? `${hub.replace(/\/?$/, "/")}ai/?${new URLSearchParams({ type: a, scope: k, strategy: noSignal ? "choose" : chosen[0], return: savedRoute })}` : "";
 
     const summaryChips = `
       <a class="chip chip-link" href="${hashFor("start")}">${esc(A[a].name)}</a>
@@ -327,22 +335,23 @@
       ${a === "dissipating" && strat === "design" ? `<p class="watch">Dissipating products have no separate Use chapter. The guide covers dosing, concentration and refills here, under Design (page 31).</p>` : ""}
       ${principles ? `<details class="principles-box" ${fit.first ? "open" : ""}><summary>What the guide asks you to consider</summary><ul class="principles">${principles.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
       ${visible.length ? `<h3>Examples at your chosen level</h3><ul class="examples">${visible.map((e) => exampleRow(e, k === "both")).join("")}</ul>` : ""}
-      ${rest > 0 ? `<p class="more-link"><a href="${hashFor("examples", { a, s: strat, k: k === "both" ? "" : k })}">See all ${shown.length} examples</a></p>` : ""}
+      ${rest > 0 ? `<p class="more-link"><a href="${hashFor("examples", { a, s: strat, k: k === "both" ? "" : k, l: parseHash().p.l === "quick" ? "up-to-easy" : parseHash().p.l === "balanced" ? "up-to-medium" : "", return: savedRoute })}">See all ${shown.length} examples</a></p>` : ""}
       ${watch}
       <div class="strategy-links">${links}</div>
     </article>`;
   }
 
-  function renderFramework() {
-    const head = G.strategies.map((s) => `<th scope="col" class="s-${s.id}">${esc(s.name)}</th>`).join("");
+  function renderFramework(p = {}) {
+    const focused = S[p.s] ? p.s : "";
+    const head = G.strategies.map((s) => `<th scope="col" class="s-${s.id} ${s.id === focused ? "is-focused" : ""}">${esc(s.name)}${s.id === focused ? '<span class="focus-label">Selected strategy</span>' : ""}</th>`).join("");
     const rows = G.archetypes.map((a) => `
       <tr>
         <th scope="row">${esc(a.name)}<span class="row-sub">${esc(a.question)}</span>${pg(a.table, `Table, p. ${a.table}`, "compact")}</th>
         ${G.strategies.map((s) => {
           if (a.id === "dissipating" && s.id === "use") {
-            return `<td data-label="${esc(s.name)}"><span class="cell-note">No separate chapter. See the table, and Design for dosing.</span>${pg(a.table, `Table, p. ${a.table}`, "compact")}</td>`;
+            return `<td data-label="${esc(s.name)}" class="${s.id === focused ? "is-focused" : ""}"><span class="cell-note">Dosing and refills are covered under Design.</span>${pg(31, "Design: dosing, p. 31", "compact")}${pg(32, "Packaging, p. 32", "compact")}</td>`;
           }
-          return `<td data-label="${esc(s.name)}">
+          return `<td data-label="${esc(s.name)}" class="${s.id === focused ? "is-focused" : ""}">
             <span class="cell-line">${pg(pageFor("product", a.id, s.id), `Product p. ${pageFor("product", a.id, s.id)}`, "compact")}</span>
             <span class="cell-line">${pg(pageFor("packaging", a.id, s.id), `Packaging p. ${pageFor("packaging", a.id, s.id)}`, "compact")}</span>
           </td>`;
@@ -370,9 +379,10 @@
         ${select("a", "Product type", [["", "Any"], ...G.archetypes.map((x) => [x.id, x.name])], p.a)}
         ${select("s", "Strategy", [["", "Any"], ...G.strategies.map((x) => [x.id, x.name])], p.s)}
         ${select("k", "Product or packaging", [["", "Either"], ["product", "Product"], ["packaging", "Packaging"]], p.k)}
-        ${select("l", "Difficulty", [["", "Any"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]], p.l)}
-        <label class="field field-search"><span>Search</span><input type="search" id="q" placeholder="e.g. refill, mono-material, battery" autocomplete="off"></label>
+        ${select("l", "Difficulty", [["", "Any"], ["up-to-easy", "Quick wins (Easy + unrated)"], ["up-to-medium", "Easy, Medium + unrated"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]], p.l)}
+        <label class="field field-search"><span>Search</span><input type="search" id="q" name="q" value="${esc(p.q || "")}" placeholder="e.g. refill, mono-material, battery" autocomplete="off"></label>
       </form>
+      <p><a id="clear-filters" href="${hashFor("examples", { return: returnRoute(p.return) || savedRoute })}">Clear filters</a></p>
       <p id="count" class="count" role="status" aria-live="polite"></p>
       <ul class="examples examples-wide" id="ex-list"></ul>`;
 
@@ -385,11 +395,14 @@
       const q = String(f.q || "").trim().toLowerCase();
       const hits = EXAMPLES.filter((e) =>
         (!f.a || e.arch === f.a) && (!f.s || e.strategy === f.s) && (!f.k || e.kind === f.k) &&
-        (!f.l || e.level === f.l) && (!q || e.title.toLowerCase().includes(q)));
+        (!f.l || e.level === f.l || (f.l === "up-to-easy" && (!e.level || LEVELS[e.level][1] <= 1)) || (f.l === "up-to-medium" && (!e.level || LEVELS[e.level][1] <= 2))) && (!q || e.title.toLowerCase().includes(q)));
       hits.sort((x, y) => G.archetypes.findIndex((t) => t.id === x.arch) - G.archetypes.findIndex((t) => t.id === y.arch) ||
         G.strategies.findIndex((t) => t.id === x.strategy) - G.strategies.findIndex((t) => t.id === y.strategy) || x.page - y.page);
       list.innerHTML = hits.map((e) => exampleRow(e, true)).join("");
       count.textContent = hits.length ? `${hits.length} example${hits.length === 1 ? "" : "s"}` : "No examples match. Try removing a filter.";
+      const back = returnRoute(p.return) || savedRoute;
+      history.replaceState(null, "", hashFor("examples", { ...f, return: back }));
+      document.getElementById("clear-filters").href = hashFor("examples", { return: back });
     }
     form.addEventListener("input", update);
     form.addEventListener("submit", (e) => e.preventDefault());
@@ -409,7 +422,7 @@
         <section class="map-group">
           <h2>${esc(grp.group)}</h2>
           <ul class="map-list">${grp.items.map(([title, page, note]) => `
-            <li><div><span class="map-title">${esc(title)}</span>${note ? `<span class="map-note">${esc(note)}</span>` : ""}</div>${pg(page, `p. ${page}`, "compact")}</li>`).join("")}
+            <li><div><span class="map-title">${pg(page, title)}</span>${note ? `<span class="map-note">${esc(note)}</span>` : ""}</div>${pg(page, `p. ${page}`, "compact")}</li>`).join("")}
           </ul>
         </section>`).join("")}
       <section class="map-group">
@@ -418,7 +431,7 @@
       </section>
       <section class="map-group">
         <h2>Appendix topics</h2>
-        <ul class="map-list">${G.appendix.map(([t, n]) => `<li><div><span class="map-title">${esc(t)}</span></div>${pg(n, `p. ${n}`, "compact")}</li>`).join("")}</ul>
+        <ul class="map-list">${G.appendix.map(([t, n]) => `<li><div><span class="map-title">${pg(n, t)}</span></div>${pg(n, `p. ${n}`, "compact")}</li>`).join("")}</ul>
       </section>`;
   }
 
@@ -433,9 +446,22 @@
   function render() {
     const { path, p } = parseHash();
     const key = routes[path] ? path : "start";
+    if (key === "start" && !p.a) savedRoute = "";
+    savedRoute = returnRoute(p.return) || (key === "start" ? returnRoute(location.hash) : "") || savedRoute;
+    // Set before rendering so result-card links carry the same route.
     routes[key].render(p);
+    const resume = document.getElementById("return-route");
+    resume.hidden = !savedRoute || (key === "start" && !p.edit);
+    resume.href = savedRoute || "#/start";
+    if (C.hubUrl) {
+      const ai = document.getElementById("ai-link");
+      const route = savedRoute ? Object.fromEntries(new URLSearchParams(savedRoute.split("?")[1])) : null;
+      ai.href = `${C.hubUrl.replace(/\/?$/, "/")}ai/${route ? "?" + new URLSearchParams({type: route.a, scope: route.k, return: savedRoute}) : ""}`;
+    }
     document.title = `${routes[key].title} · Action Circular Guide`;
     document.querySelectorAll("[data-route]").forEach((el) => {
+      if (el.dataset.route === "start") el.href = savedRoute || "#/start";
+      else el.href = hashFor(el.dataset.route, { return: savedRoute });
       if (el.dataset.route === key) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
     });
     const h1 = view.querySelector("h1");
@@ -448,11 +474,18 @@
   if (guideLink) {
     if (pdfBase) { guideLink.href = pageHref(1); } else { guideLink.removeAttribute("href"); guideLink.classList.add("is-plain"); }
   }
-  const hubLink = document.getElementById("hub-link");
-  if (hubLink) {
-    if (C.hubUrl) { hubLink.href = C.hubUrl; hubLink.hidden = false; }
-  }
+  document.querySelectorAll("[data-home-link]").forEach((link) => {
+    if (C.hubUrl) link.href = C.hubUrl;
+  });
+  const aiLink = document.getElementById("ai-link");
+  if (aiLink && C.hubUrl) aiLink.href = `${C.hubUrl.replace(/\/?$/, "/")}ai/`;
 
+  document.querySelector(".skip-link").addEventListener("click", (event) => {
+    event.preventDefault();
+    view.setAttribute("tabindex", "-1");
+    view.focus();
+    view.scrollIntoView({ block: "start" });
+  });
   window.addEventListener("hashchange", render);
   render();
 })();
