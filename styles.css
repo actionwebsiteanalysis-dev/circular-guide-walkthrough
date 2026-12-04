@@ -263,3 +263,11 @@ a.button-secondary.page-link:hover { color: var(--navy); }
 .site-header { gap: 16px; }
 .site-header #hub-link { flex-shrink: 0; }
 [hidden] { display: none !important; }
+@media (min-width: 641px) {
+  .matrix { table-layout: fixed; }
+  .matrix th, .matrix td { padding: 14px 12px; min-width: 0; overflow-wrap: anywhere; }
+  .matrix .page-link.compact { white-space: normal; }
+}
+@media (max-width: 640px) {
+  .tabs { flex-wrap: wrap; overflow-x: visible; }
+}
