@@ -5,6 +5,6 @@
  * hubUrl  The supplier homepage. Built-in HTML home links remain available if omitted.
  */
 window.CIRCULAR_CONFIG = {
-  pdfUrl: "guide/Circular-Report-Action-3.1.pdf",
+  pdfUrl: "guide/Circular-Report-Action.pdf",
   hubUrl: "https://actionwebsiteanalysis-dev.github.io/circular-guide/"
 };

@@ -1,9 +1,11 @@
 /* Circular guide walkthrough: data layer.
- * Everything here points into "Circular Report Action 3.1" (45 pages; printed page
+ * Everything here points into "Circular Report Action" (final edition, 37 pages; printed page
  * numbers equal PDF page numbers). Descriptions are short paraphrases, not copies.
  * If the guide is re-issued with different page numbers, only this file needs editing. */
 window.GUIDE = {
-  name: "Circular Report Action 3.1",
+  name: "Circular Report Action",
+  edition: "Final edition",
+  pageCount: 37,
 
   archetypes: [
     {
@@ -197,8 +199,7 @@ window.GUIDE = {
       ["Recycling", 33, "Packaging ideas on pages 33 and 34."]
     ]},
     { group: "Reference", items: [
-      ["Glossary of terms", 35, "Definitions, plus how to choose between bio-based, biodegradable and compostable on page 36."],
-      ["Extended durability guidance (appendix)", 38, "Repair, disassembly, spare parts, documentation, snap fits, refurbish and reuse, pages 38 to 45."]
+      ["Glossary of terms", 35, "Definitions, plus how to choose between bio-based, biodegradable and compostable on page 36."]
     ]}
   ],
 
@@ -272,15 +273,6 @@ window.GUIDE = {
     ["Bio-based", 36], ["Biodegradable", 36], ["Compostable", 36], ["Recyclable", 36]
   ],
 
-  appendix: [
-    ["Why products are retired, and which strategy fits", 38],
-    ["Repairability and replaceable parts", 38],
-    ["Ease of disassembly and fasteners", 39],
-    ["Price and availability of replacement parts", 41],
-    ["Documentation for repair", 41],
-    ["Safety and liability, plus tips for fewer disassembly steps", 42],
-    ["Snap-fit design tips, and refurbishing", 43],
-    ["Reuse", 44],
-    ["Category tips: clothing, household, décor, toys", 45]
-  ]
+  // The final edition has no durability appendix.
+  appendix: []
 };

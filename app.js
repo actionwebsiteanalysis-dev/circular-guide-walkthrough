@@ -28,7 +28,7 @@
   /* ---------- helpers ---------- */
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function pageHref(n) { return pdfBase && Number.isInteger(n) && n >= 1 && n <= 45 ? `${pdfBase.split("#")[0]}#page=${n}` : ""; }
+  function pageHref(n) { return pdfBase && Number.isInteger(n) && n >= 1 && n <= G.pageCount ? `${pdfBase.split("#")[0]}#page=${n}` : ""; }
 
   /* A link into the PDF at a given page; plain text if no PDF is configured. */
   function pg(n, label, cls = "") {
@@ -316,7 +316,7 @@
       watch = `<p class="watch"><strong>Watch out:</strong> bio-based does not automatically mean biodegradable or recyclable. Biodegradable and compostable plastics can disrupt recycling streams, so the guide favours recyclable bio-based options unless local infrastructure and clear disposal instructions exist. ${pg(36, "See page 36")}</p>`;
     }
     if (strat === "use" && a === "multiple") {
-      watch = `<p class="watch"><strong>Going deeper:</strong> the appendix covers repairability, disassembly, spare parts, documentation, snap fits, refurbishing and reuse. ${pg(38, "Extended durability guidance, page 38")}</p>`;
+      watch = `<p class="watch"><strong>Going deeper:</strong> read the final guide’s durability and repair guidance, with additional tips for clothing, household products, décor and toys. ${pg(24, "Durability and repair, page 24")} ${pg(26, "Category tips, page 26")}</p>`;
     }
 
     const shown = examples.slice().sort((x, y) => (x.level ? LEVELS[x.level][1] : 9) - (y.level ? LEVELS[y.level][1] : 9));
@@ -429,10 +429,10 @@
         <h2>Glossary terms</h2>
         <p class="chips">${G.glossary.map(([t, n]) => pg(n, t, "chip-page")).join("")}</p>
       </section>
-      <section class="map-group">
+      ${G.appendix.length ? `<section class="map-group">
         <h2>Appendix topics</h2>
         <ul class="map-list">${G.appendix.map(([t, n]) => `<li><div><span class="map-title">${pg(n, t)}</span></div>${pg(n, `p. ${n}`, "compact")}</li>`).join("")}</ul>
-      </section>`;
+      </section>` : ""}`;
   }
 
   /* ---------- router ---------- */

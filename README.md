@@ -9,7 +9,7 @@ A static site that guides suppliers through the circular guide and links them to
 - **Examples**: all 81 examples from the guide, filterable by type, strategy and difficulty.
 - **Guide map**: the guide's structure, glossary terms and appendix topics.
 
-PDF references open `guide/Circular-Report-Action-3.1.pdf#page=N` in a separate tab. Homepage and AI navigation remain available throughout. Completed routes travel in reference-page links (`return=`), so Back to my route works after reloading or sharing. Example filters and search are retained in the URL; See all examples keeps the result difficulty limit. Guide-map titles are clickable.
+PDF references open `guide/Circular-Report-Action.pdf#page=N` in a separate tab. Homepage and AI navigation remain available throughout. Completed routes travel in reference-page links (`return=`), so Back to my route works after reloading or sharing. Example filters and search are retained in the URL; See all examples keeps the result difficulty limit. Guide-map titles are clickable.
 
 ## Settings
 
@@ -32,6 +32,10 @@ Open http://127.0.0.1:8766/ from this folder.
 
 GitHub Pages, branch `main`, folder `/`. `.nojekyll` keeps it buildless. Everything in this repository, including the PDF, is public.
 
-## Public PDF navigation copy
+## Final guide and public navigation copy
 
-The root `Circular Report Action 3.1.pdf` is the untouched client original. `../scripts/repair_guide_navigation.py` produces the public copy in `guide/` using bundled Python with pypdf, pdfplumber and reportlab. It corrects strategy destinations, replaces retired GPT links with the general AI page, makes28contents rows clickable, adds chapter bookmarks, and places Homepage / Contents / Previous / Next links in the existing bottom margin on every page. Original text and the45page count are preserved. Re-run the script before publishing a new PDF, and validate both destinations and rendering.
+The final client source is `../Circular Report Action.pdf` (37 pages, supplied 4 December 2026). The earlier `../Circular Report Action 3.1.pdf` is retained only as historical source material. The final edition has no durability appendix; the main strategy chapters and all 81 examples retain their page numbers. `data.js` carries the edition and page count. Durability links now use pages24and26; glossary35–36.
+
+`../scripts/repair_guide_navigation.py` produces `guide/Circular-Report-Action.pdf` from the untouched final source using bundled Python with pypdf, pdfplumber and reportlab. It normalises internal destinations, fixes the multiple-use Recycling packaging link, makes contents rows clickable, adds chapter bookmarks and Homepage/Contents/Previous/Next links in the existing bottom margin, and completes the Figure2 homepage link. Original text, artwork and37pages are preserved. The old `guide/Circular-Report-Action-3.1.pdf` URL serves identical final bytes for compatibility; all current website and prompt links use the canonical filename.
+
+Re-run the script before publishing another PDF revision, and verify both destinations and rendering.
